@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>JVFX Publicador</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--n:#0A0A0A;--n2:#141414;--n3:#1E1E1E;--d:#D4AF37;--d2:#E0BC5C;--t:#F2F2F2;--g:#8A8A8A;--ok:#2ECC71;--mal:#E74C3C}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Montserrat,system-ui,sans-serif;background:var(--n);color:var(--t);min-height:100vh;padding-bottom:80px}
+.oro{background:linear-gradient(180deg,#FFF3BE 0%,#F0D482 38%,#D4AA50 55%,#B88630 75%,#ECCC78 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+header{padding:18px 20px;border-bottom:1px solid #2a2a2a;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--n);z-index:5}
+header h1{font-size:20px;font-weight:800;letter-spacing:.5px}
+header small{display:block;color:var(--g);font-size:11px;font-weight:400}
+main{max-width:760px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1}
+button{font-family:inherit;font-weight:600;border:1px solid #333;background:var(--n3);color:var(--t);padding:11px 14px;border-radius:10px;cursor:pointer;font-size:14px}
+button.p{background:linear-gradient(180deg,#F0D482,#B88630);color:#0A0A0A;border:0;font-weight:800}
+button.on{border-color:var(--d);color:var(--d2)}
+.card{background:var(--n2);border:1px solid #262626;border-radius:14px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--g);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.6px}
+input,textarea,select{width:100%;background:var(--n3);border:1px solid #333;color:var(--t);border-radius:10px;padding:11px;font-family:inherit;font-size:14px}
+textarea{min-height:150px;resize:vertical}
+.redes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--n3);border:1px solid #333;border-radius:10px;padding:10px;font-size:13px;cursor:pointer}
+.chip input{width:auto}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.it{display:flex;gap:12px;align-items:flex-start}
+.it video{width:84px;height:150px;object-fit:cover;border-radius:8px;background:#000;flex:none}
+.it h3{font-size:15px;margin-bottom:4px}
+.meta{font-size:12px;color:var(--g);margin-bottom:8px}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:20px;margin:2px 4px 2px 0;border:1px solid #333}
+.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.mal{border-color:var(--mal);color:var(--mal)}.tag.esp{border-color:var(--d);color:var(--d2)}
+.sw{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;text-transform:none;letter-spacing:0;color:var(--t)}
+.sw input,.chip input{width:18px;height:18px;accent-color:var(--d);flex:none}
+.chip{margin:0;text-transform:none;letter-spacing:0;color:var(--t)}
+.vac{color:var(--g);text-align:center;padding:40px 10px}
+.aud{max-height:260px;overflow:auto;border:1px solid #2a2a2a;border-radius:10px}
+.aud div{padding:10px;border-bottom:1px solid #222;cursor:pointer;font-size:13px}
+.aud div.sel{background:#2a2410;color:var(--d2)}
+.aud small{color:var(--g)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--n3);border:1px solid var(--d);padding:12px 18px;border-radius:10px;display:none;font-size:14px;z-index:9}
+.hint{font-size:12px;color:var(--g);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 class="oro">JVFX PUBLICADOR</h1><small>Invierte con Visión. Crece con Estrategia.</small></div>
+  <button onclick="ver('config')" title="Configuración">⚙️</button>
+</header>
+<main>
+  <div class="tabs">
+    <button id="t-cola" class="on" onclick="ver('cola')">📅 Cola</button>
+    <button id="t-nueva" onclick="ver('nueva')">➕ Nueva</button>
+    <button id="t-musica" onclick="ver('musica')">🎵 Tendencias</button>
+  </div>
+
+  <section id="cola"></section>
+
+  <section id="nueva" hidden>
+    <div class="card">
+      <label>Video</label>
+      <input type="file" id="f-video" accept="video/mp4,video/quicktime,image/*">
+      <div class="hint">O pegue un link ya subido:</div>
+      <input id="f-url" placeholder="https://raw.githubusercontent.com/.../G01.mp4" style="margin-top:6px">
+      <label>Nombre corto</label>
+      <input id="f-id" placeholder="G05_regla_del_1">
+      <label>Texto del post</label>
+      <textarea id="f-texto" placeholder="Gancho, cuerpo, CTA REGALO, ⚠️ El trading tiene riesgo..."></textarea>
+      <label>Dónde se publica</label>
+      <div class="redes">
+        <label class="chip"><input type="checkbox" value="ig_reel" checked> Reel Instagram</label>
+        <label class="chip"><input type="checkbox" value="fb_reel" checked> Reel Facebook</label>
+        <label class="chip"><input type="checkbox" value="ig_historia" checked> Historia Instagram</label>
+        <label class="chip"><input type="checkbox" value="fb_historia" checked> Historia Facebook</label>
+        <label class="chip"><input type="checkbox" value="tiktok" checked> TikTok (llega al celular)</label>
+        <label class="chip"><input type="checkbox" value="wa_estado" disabled> Estado WhatsApp (al celular)</label>
+      </div>
+      <label>Canción de Instagram (opcional)</label>
+      <select id="f-audio"><option value="">Sin canción (solo mi voz)</option></select>
+      <div class="row">
+        <div><label>Volumen canción <span id="vm">15</span></label><input type="range" id="f-vm" min="1" max="100" value="15" oninput="vm.textContent=value"></div>
+        <div><label>Volumen voz <span id="vv">100</span></label><input type="range" id="f-vv" min="1" max="100" value="100" oninput="vv.textContent=value"></div>
+      </div>
+      <div class="row">
+        <div><label>Fecha</label><input type="date" id="f-fecha"></div>
+        <div><label>Hora (Bogotá)</label><input type="time" id="f-hora" value="19:00"></div>
+      </div>
+      <label class="sw"><input type="checkbox" id="f-aprob" style="width:auto"> Ya lo aprobé, que salga solo a esa hora</label>
+      <button class="p" style="width:100%;margin-top:16px" onclick="guardarNueva()">Agregar a la cola</button>
+    </div>
+  </section>
+
+  <section id="musica" hidden></section>
+
+  <section id="config" hidden>
+    <div class="card">
+      <label>Clave de GitHub (solo se guarda en este dispositivo)</label>
+      <input id="c-tok" type="password" placeholder="github_pat_...">
+      <label>Repositorio de la cola</label>
+      <input id="c-repo" placeholder="juanvaga11/jvfx-publicador">
+      <label>Repositorio de videos</label>
+      <input id="c-media" placeholder="juanvaga11/jvfx-media">
+      <button class="p" style="width:100%;margin-top:16px" onclick="guardarConfig()">Guardar</button>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const cfg=()=>({tok:LS.get('tok'),repo:LS.get('repo')||'juanvaga11/jvfx-publicador',media:LS.get('media')||'juanvaga11/jvfx-media'});
+const REDES={ig_reel:'Reel IG',fb_reel:'Reel FB',ig_historia:'Historia IG',fb_historia:'Historia FB',tiktok:'TikTok'};
+let cola=[],sha=null,tend=[];
+
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3500)}
+function ver(id){['cola','nueva','musica','config'].forEach(s=>{$('#'+s).hidden=s!==id;const b=$('#t-'+s);if(b)b.classList.toggle('on',s===id)})}
+
+async function gh(path,opt={}){
+  const c=cfg();if(!c.tok){ver('config');throw new Error('Falta la clave de GitHub')}
+  const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+c.tok,Accept:'application/vnd.github+json',...(opt.headers||{})}});
+  if(!r.ok)throw new Error('GitHub '+r.status+': '+(await r.text()).slice(0,200));
+  return r.json();
+}
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+
+async function cargar(){
+  try{
+    const d=await gh(`/repos/${cfg().repo}/contents/cola.json`);sha=d.sha;cola=JSON.parse(b64d(d.content));
+  }catch(e){toast(e.message)}
+  try{const t=await gh(`/repos/${cfg().repo}/contents/tendencias.json`);tend=JSON.parse(b64d(t.content))}catch(e){tend=[]}
+  pintar();
+}
+async function guardarCola(msg){
+  const d=await gh(`/repos/${cfg().repo}/contents/cola.json`,{method:'PUT',body:JSON.stringify({message:msg,content:b64e(JSON.stringify(cola,null,2)),sha})});
+  sha=d.content.sha;pintar();
+}
+
+function fechaTxt(iso){return new Date(iso).toLocaleString('es-CO',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'})}
+function pintar(){
+  const L=[...cola].sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  $('#cola').innerHTML=L.length?L.map(it=>{
+    const est=it.estado||{};
+    const tags=it.redes.map(r=>{const s=est[r];const c=s?(s.ok?'ok':'mal'):'esp';const ic=s?(s.ok?'✅':'⚠️'):'⏳';return `<span class="tag ${c}" title="${s&&s.error?s.error.replace(/"/g,''):''}">${ic} ${REDES[r]||r}</span>`}).join('');
+    return `<div class="card it"><video src="${it.video_url}" muted playsinline preload="metadata" onclick="this.paused?this.play():this.pause()"></video>
+    <div style="flex:1"><h3>${it.id}</h3><div class="meta">${fechaTxt(it.fecha)}${it.audio&&it.audio.titulo?' · 🎵 '+it.audio.titulo:''}</div>${tags}
+    <label class="sw"><input type="checkbox" ${it.aprobado?'checked':''} onchange="aprobar('${it.id}',this.checked)"> Aprobado</label>
+    <button style="margin-top:8px;font-size:12px;padding:7px 10px" onclick="borrar('${it.id}')">Quitar</button></div></div>`}).join('')
+    :'<div class="vac">No hay nada en la cola.<br>Toque ➕ Nueva para programar un Reel.</div>';
+  $('#f-audio').innerHTML='<option value="">Sin canción (solo mi voz)</option>'+tend.map(a=>`<option value="${a.audio_id}">${a.title} — ${a.display_artist||''}</option>`).join('');
+  $('#musica').innerHTML='<div class="card"><h3 class="oro" style="margin-bottom:8px">Canciones en tendencia (Instagram)</h3><div class="hint" style="margin-bottom:10px">Se actualiza sola cada día.</div><div class="aud">'+
+    (tend.length?tend.map(a=>`<div>${a.title}<br><small>${a.display_artist||''} · ${Math.round((a.duration_in_ms||0)/1000)} s</small>${a.download_url?`<br><audio controls preload="none" src="${a.download_url}" style="width:100%;margin-top:6px"></audio>`:''}</div>`).join(''):'<div>Aún no hay lista. Aparece cuando conectemos la app de Meta.</div>')+'</div></div>';
+}
+async function aprobar(id,v){const it=cola.find(x=>x.id===id);it.aprobado=v;await guardarCola((v?'Aprobado ':'Pausado ')+id);toast(v?'✅ Aprobado: sale solo a la hora':'Pausado')}
+async function borrar(id){if(!confirm('¿Quitar '+id+' de la cola?'))return;cola=cola.filter(x=>x.id!==id);await guardarCola('Quitar '+id);toast('Quitado')}
+
+async function subirVideo(file,nombre){
+  const ext=file.name.split('.').pop().toLowerCase();const path=`reels/${nombre}.${ext}`;
+  const buf=await file.arrayBuffer();let bin='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+  let s;try{s=(await gh(`/repos/${cfg().media}/contents/${path}`)).sha}catch(e){}
+  await gh(`/repos/${cfg().media}/contents/${path}`,{method:'PUT',body:JSON.stringify({message:'Video '+nombre,content:btoa(bin),...(s?{sha:s}:{})})});
+  return `https://raw.githubusercontent.com/${cfg().media}/main/${path}`;
+}
+async function guardarNueva(){
+  const id=$('#f-id').value.trim().replace(/\s+/g,'_');const texto=$('#f-texto').value.trim();
+  if(!id||!texto||!$('#f-fecha').value)return toast('Falta nombre, texto o fecha');
+  let url=$('#f-url').value.trim();const f=$('#f-video').files[0];
+  try{
+    if(f){if(f.size>95e6)return toast('El video pesa más de 95 MB; expórtelo a 30 fps');toast('Subiendo video...');url=await subirVideo(f,id)}
+    if(!url)return toast('Falta el video');
+    const redes=[...document.querySelectorAll('.redes input:checked')].map(x=>x.value);
+    const aid=$('#f-audio').value;const a=tend.find(x=>x.audio_id===aid);
+    cola=cola.filter(x=>x.id!==id);
+    cola.push({id,fecha:`${$('#f-fecha').value}T${$('#f-hora').value}:00-05:00`,aprobado:$('#f-aprob').checked,video_url:url,texto,redes,
+      ...(aid?{audio:{id:aid,titulo:a?a.title:'',vol_musica:+$('#f-vm').value,vol_voz:+$('#f-vv').value}}:{}),estado:{}});
+    await guardarCola('Nueva '+id);toast('✅ Agregado a la cola');ver('cola');
+  }catch(e){toast(e.message)}
+}
+function guardarConfig(){LS.set('tok',$('#c-tok').value.trim());LS.set('repo',$('#c-repo').value.trim());LS.set('media',$('#c-media').value.trim());toast('Guardado');ver('cola');cargar()}
+(()=>{const c=cfg();$('#c-repo').value=c.repo;$('#c-media').value=c.media;const d=new Date();d.setDate(d.getDate()+1);$('#f-fecha').value=d.toISOString().slice(0,10);
+  if(c.tok)cargar();else{pintar();ver('config')}})();
+</script>
+</body>
+</html>
