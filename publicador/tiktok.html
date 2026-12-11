@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conectar TikTok · JVFX Publicador</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0A0A0A;color:#F2F2F2;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:20px;box-sizing:border-box}
+.c{max-width:440px;width:100%;background:#141414;border:1px solid #2a2a2a;border-radius:16px;padding:28px;text-align:center}
+h1{font-size:22px;background:linear-gradient(180deg,#FFF3BE,#F0D482 38%,#D4AA50 55%,#B88630 75%,#ECCC78);-webkit-background-clip:text;background-clip:text;color:transparent;margin:0 0 6px}
+p{color:#aaa;line-height:1.5}
+a.b,button{display:inline-block;margin-top:14px;background:linear-gradient(180deg,#F0D482,#B88630);color:#0A0A0A;font-weight:800;border:0;border-radius:10px;padding:14px 22px;text-decoration:none;font-size:16px;cursor:pointer}
+.ok{color:#2ECC71}.mal{color:#E74C3C}
+</style>
+</head>
+<body>
+<div class="c">
+  <h1>JVFX PUBLICADOR</h1>
+  <p>Conectar la cuenta de TikTok</p>
+  <div id="m"></div>
+</div>
+<script>
+const CLIENT_KEY='sbawx4mbl9p7psxx05';
+const REDIRECT=location.origin+location.pathname;
+const REPO='juanvaga11/jvfx-publicador';
+const m=document.getElementById('m');
+const q=new URLSearchParams(location.search);
+let tok='';try{tok=localStorage.getItem('tok')||''}catch(e){}
+function st(){const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+
+(async()=>{
+  if(q.get('error')){m.innerHTML='<p class="mal">TikTok no autorizó: '+(q.get('error_description')||q.get('error'))+'</p><a class="b" href="'+REDIRECT+'">Intentar de nuevo</a>';return}
+  if(q.get('code')){
+    let ok=false;try{ok=q.get('state')===sessionStorage.getItem('tt_state')}catch(e){}
+    if(!ok){m.innerHTML='<p class="mal">La conexión no coincide. Vuelva a intentarlo.</p><a class="b" href="'+REDIRECT+'">Intentar de nuevo</a>';return}
+    if(!tok){m.innerHTML='<p class="mal">Primero abra el panel y guarde su clave de GitHub en ⚙️.</p>';return}
+    m.innerHTML='<p>Guardando la conexión…</p>';
+    const path='tiktok_code.json';
+    const H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+    let sha;try{const g=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`,{headers:H});if(g.ok)sha=(await g.json()).sha}catch(e){}
+    const body={message:'Conectar TikTok',content:b64e(JSON.stringify({code:q.get('code'),redirect_uri:REDIRECT,hora:new Date().toISOString()})),...(sha?{sha}:{})};
+    const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`,{method:'PUT',headers:H,body:JSON.stringify(body)});
+    history.replaceState(null,'',REDIRECT);
+    m.innerHTML=r.ok?'<p class="ok">✅ ¡TikTok conectado!</p><p>En 1 minuto queda listo para publicar. Ya puede cerrar esta página.</p>'
+                    :'<p class="mal">No se pudo guardar ('+r.status+'). Avísele a Claude.</p>';
+    return;
+  }
+  const s=st();try{sessionStorage.setItem('tt_state',s)}catch(e){}
+  const u='https://www.tiktok.com/v2/auth/authorize/?'+new URLSearchParams({client_key:CLIENT_KEY,scope:'user.info.basic,video.upload,video.publish',response_type:'code',redirect_uri:REDIRECT,state:s});
+  m.innerHTML='<p>Toque el botón, inicie sesión con @julianval.fx y autorice.</p><a class="b" href="'+u+'">Conectar con TikTok</a>';
+})();
+</script>
+</body>
+</html>
