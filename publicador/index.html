@@ -148,7 +148,13 @@ function pintar(){
   const L=[...cola].sort((a,b)=>a.fecha.localeCompare(b.fecha));
   $('#cola').innerHTML=L.length?L.map(it=>{
     const est=it.estado||{};
-    const tags=it.redes.map(r=>{const s=est[r];const c=s?(s.ok?'ok':'mal'):'esp';const ic=s?(s.ok?'✅':'⚠️'):'⏳';return `<span class="tag ${c}" title="${s&&s.error?s.error.replace(/"/g,''):''}">${ic} ${REDES[r]||r}</span>`}).join('');
+    const tags=it.redes.map(r=>{const s=est[r];
+      if(s&&s.borrado)return `<span class="tag">🗑️ ${REDES[r]||r} (borrado)</span>`;
+      const c=s?(s.ok?'ok':'mal'):'esp';const ic=s?(s.ok?'✅':(s.publicando?'⏳':'⚠️')):'⏳';
+      const lk=s&&s.ok&&s.link&&s.link.startsWith('http')?` <a href="${s.link}" target="_blank" style="color:inherit">ver</a>`:'';
+      const del=s&&s.ok&&r!=='tiktok'?` <a href="#" onclick="eliminar('${it.id}','${r}');return false" style="color:#E74C3C;text-decoration:none" title="Eliminar">🗑️</a>`:'';
+      const err=s&&!s.ok&&s.error?`<div class="hint" style="color:#E74C3C">${s.error.replace(/</g,'')}</div>`:'';
+      return `<span class="tag ${c}">${ic} ${REDES[r]||r}${lk}${del}</span>${err}`}).join('');
     return `<div class="card it"><video src="${it.video_url}" muted playsinline preload="metadata" onclick="this.paused?this.play():this.pause()"></video>
     <div style="flex:1"><h3>${it.id}</h3><div class="meta">${fechaTxt(it.fecha)}${it.audio&&it.audio.titulo?' · 🎵 '+it.audio.titulo:''}</div>${tags}
     <label class="sw"><input type="checkbox" ${it.aprobado?'checked':''} onchange="aprobar('${it.id}',this.checked)"> Aprobado</label>
@@ -159,6 +165,14 @@ function pintar(){
     (tend.length?tend.map(a=>`<div>${a.title}<br><small>${a.display_artist||''} · ${Math.round((a.duration_in_ms||0)/1000)} s</small>${a.download_url?`<br><audio controls preload="none" src="${a.download_url}" style="width:100%;margin-top:6px"></audio>`:''}</div>`).join(''):'<div>Aún no hay lista. Aparece cuando conectemos la app de Meta.</div>')+'</div></div>';
 }
 async function aprobar(id,v){const it=cola.find(x=>x.id===id);it.aprobado=v;await guardarCola((v?'Aprobado ':'Pausado ')+id);toast(v?'✅ Aprobado: sale solo a la hora':'Pausado')}
+async function eliminar(id,red){
+  if(!confirm(`¿Eliminar de ${REDES[red]||red} la publicación ${id}?\n\nEsto NO se puede deshacer. Se borra en la próxima revisión del motor (máx. 30 min).`))return;
+  const path=`/repos/${cfg().repo}/contents/acciones.json`;let acc=[],s;
+  try{const d=await gh(path);s=d.sha;acc=JSON.parse(b64d(d.content))}catch(e){}
+  acc.push({accion:'borrar',item:id,red,confirmado:true,pedido:new Date().toISOString()});
+  await gh(path,{method:'PUT',body:JSON.stringify({message:'Eliminar '+id+' '+red,content:b64e(JSON.stringify(acc,null,2)),...(s?{sha:s}:{})})});
+  toast('🗑️ Pedido de eliminar guardado');
+}
 async function borrar(id){if(!confirm('¿Quitar '+id+' de la cola?'))return;cola=cola.filter(x=>x.id!==id);await guardarCola('Quitar '+id);toast('Quitado')}
 
 async function subirVideo(file,nombre){
