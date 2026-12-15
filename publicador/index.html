@@ -85,11 +85,11 @@ textarea{min-height:150px;resize:vertical}
         <label class="chip"><input type="checkbox" value="ig_reel" checked> Reel Instagram</label>
         <label class="chip"><input type="checkbox" value="fb_reel" checked> Reel Facebook</label>
         <label class="chip"><input type="checkbox" value="ig_historia" checked onchange="avisoHist()"> Historia Instagram</label>
-        <label class="chip"><input type="checkbox" value="fb_historia" onchange="avisoHist()"> Historia Facebook</label>
+        <label class="chip"><input type="checkbox" value="fb_historia" checked onchange="avisoHist()"> Historia Facebook (página)</label>
         <label class="chip"><input type="checkbox" value="tiktok" checked> TikTok (llega al celular)</label>
         <label class="chip"><input type="checkbox" value="wa_estado" disabled> Estado WhatsApp (al celular)</label>
       </div>
-      <div id="av-hist" class="aviso" hidden>⚠️ Su Facebook copia las historias a Instagram solo. Si marca las dos, en Instagram sale doble. El publicador manda la historia solo a Instagram.</div>
+      <div id="av-hist" class="aviso" hidden>ℹ️ Listo para que salga una sola vez: Instagram ya no recibe copias desde Facebook.</div>
       <label>Canción de Instagram (opcional)</label>
       <div style="display:flex;gap:8px"><select id="f-audio" onchange="pararMusica()"><option value="">Sin canción (solo mi voz)</option></select>
       <button class="pl" title="Escuchar" onclick="tocarSel(this)">▶</button></div>
@@ -244,7 +244,7 @@ async function buscarIG(){
         $('#m-est').textContent=b.error?'No se pudo buscar: '+b.error:`${b.resultados.length} canciones encontradas para "${q}"`;listaMusica();return}}catch(e){}}
   $('#m-est').textContent='La búsqueda está tardando. Vuelva a tocar 🔎 Buscar en un momento.';
 }
-function avisoHist(){const ig=document.querySelector('.redes input[value=ig_historia]').checked,fb=document.querySelector('.redes input[value=fb_historia]').checked;$('#av-hist').hidden=!(ig&&fb)}
+function avisoHist(){const ig=document.querySelector('.redes input[value=ig_historia]').checked,fb=document.querySelector('.redes input[value=fb_historia]').checked;$('#av-hist').hidden=true}
 async function aprobar(id,v){const it=cola.find(x=>x.id===id);it.aprobado=v;await guardarCola((v?'Aprobado ':'Pausado ')+id);toast(v?'✅ Aprobado: sale solo a la hora':'Pausado')}
 async function eliminar(id,red){
   if(!confirm(`¿Eliminar de ${REDES[red]||red} la publicación ${id}?\n\nEsto NO se puede deshacer. Se borra en la próxima revisión del motor (máx. 30 min).`))return;
