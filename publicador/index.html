@@ -40,12 +40,20 @@ textarea{min-height:150px;resize:vertical}
 .sw input,.chip input{width:18px;height:18px;accent-color:var(--d);flex:none}
 .chip{margin:0;text-transform:none;letter-spacing:0;color:var(--t)}
 .vac{color:var(--g);text-align:center;padding:40px 10px}
-.aud{max-height:260px;overflow:auto;border:1px solid #2a2a2a;border-radius:10px}
+.aud{max-height:420px;overflow:auto;border:1px solid #2a2a2a;border-radius:10px}
 .aud div{padding:10px;border-bottom:1px solid #222;cursor:pointer;font-size:13px}
 .aud div.sel{background:#2a2410;color:var(--d2)}
 .aud small{color:var(--g)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--n3);border:1px solid var(--d);padding:12px 18px;border-radius:10px;display:none;font-size:14px;z-index:9}
 .hint{font-size:12px;color:var(--g);margin-top:6px}
+.song{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #222;font-size:13px}
+.song.sel{background:#2a2410}
+.song .si{flex:1;min-width:0}.song .si b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song small{color:var(--g)}
+.pl{width:40px;height:40px;border-radius:50%;padding:0;flex:none;font-size:15px;border-color:var(--d);color:var(--d2)}
+.usar{padding:7px 10px;font-size:12px;flex:none}
+.sec{padding:8px 10px;font-size:11px;color:var(--d2);text-transform:uppercase;letter-spacing:.6px;background:#111}
+.aviso{border:1px solid #6b5a1e;background:#1d180a;color:#F0D482;border-radius:10px;padding:10px;font-size:12px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -76,13 +84,16 @@ textarea{min-height:150px;resize:vertical}
       <div class="redes">
         <label class="chip"><input type="checkbox" value="ig_reel" checked> Reel Instagram</label>
         <label class="chip"><input type="checkbox" value="fb_reel" checked> Reel Facebook</label>
-        <label class="chip"><input type="checkbox" value="ig_historia" checked> Historia Instagram</label>
-        <label class="chip"><input type="checkbox" value="fb_historia" checked> Historia Facebook</label>
+        <label class="chip"><input type="checkbox" value="ig_historia" checked onchange="avisoHist()"> Historia Instagram</label>
+        <label class="chip"><input type="checkbox" value="fb_historia" onchange="avisoHist()"> Historia Facebook</label>
         <label class="chip"><input type="checkbox" value="tiktok" checked> TikTok (llega al celular)</label>
         <label class="chip"><input type="checkbox" value="wa_estado" disabled> Estado WhatsApp (al celular)</label>
       </div>
+      <div id="av-hist" class="aviso" hidden>⚠️ Su Facebook copia las historias a Instagram solo. Si marca las dos, en Instagram sale doble. El publicador manda la historia solo a Instagram.</div>
       <label>Canción de Instagram (opcional)</label>
-      <select id="f-audio"><option value="">Sin canción (solo mi voz)</option></select>
+      <div style="display:flex;gap:8px"><select id="f-audio" onchange="pararMusica()"><option value="">Sin canción (solo mi voz)</option></select>
+      <button class="pl" title="Escuchar" onclick="tocarSel(this)">▶</button></div>
+      <div class="hint"><a href="#" onclick="ver('musica');return false" style="color:var(--d2)">🎵 Buscar o escuchar canciones</a></div>
       <div class="row">
         <div><label>Volumen canción <span id="vm">15</span></label><input type="range" id="f-vm" min="1" max="100" value="15" oninput="vm.textContent=value"></div>
         <div><label>Volumen voz <span id="vv">100</span></label><input type="range" id="f-vv" min="1" max="100" value="100" oninput="vv.textContent=value"></div>
@@ -117,10 +128,10 @@ const $=s=>document.querySelector(s);
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const cfg=()=>({tok:LS.get('tok'),repo:LS.get('repo')||'juanvaga11/jvfx-publicador',media:LS.get('media')||'juanvaga11/jvfx-media'});
 const REDES={ig_reel:'Reel IG',fb_reel:'Reel FB',ig_historia:'Historia IG',fb_historia:'Historia FB',tiktok:'TikTok'};
-let cola=[],sha=null,tend=[];
+let cola=[],sha=null,tend=[],extra=[],busq=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3500)}
-function ver(id){['cola','nueva','musica','config'].forEach(s=>{$('#'+s).hidden=s!==id;const b=$('#t-'+s);if(b)b.classList.toggle('on',s===id)})}
+function ver(id){if(id!=='musica'&&id!=='nueva')pararMusica();['cola','nueva','musica','config'].forEach(s=>{$('#'+s).hidden=s!==id;const b=$('#t-'+s);if(b)b.classList.toggle('on',s===id)})}
 
 async function gh(path,opt={}){
   const c=cfg();if(!c.tok){ver('config');throw new Error('Falta la clave de GitHub')}
@@ -150,6 +161,7 @@ function pintar(){
     const est=it.estado||{};
     const tags=it.redes.map(r=>{const s=est[r];
       if(s&&s.borrado)return `<span class="tag">🗑️ ${REDES[r]||r} (borrado)</span>`;
+      if(s&&s.omitido)return `<span class="tag" title="${(s.error||'').replace(/"/g,'')}">↪️ ${REDES[r]||r} (no se manda aparte)</span>`;
       const c=s?(s.ok?'ok':'mal'):'esp';const ic=s?(s.ok?'✅':(s.publicando?'⏳':'⚠️')):'⏳';
       const lk=s&&s.ok&&s.link&&s.link.startsWith('http')?` <a href="${s.link}" target="_blank" style="color:inherit">ver</a>`:'';
       const del=s&&s.ok&&r!=='tiktok'?` <a href="#" onclick="eliminar('${it.id}','${r}');return false" style="color:#E74C3C;text-decoration:none" title="Eliminar">🗑️</a>`:'';
@@ -160,10 +172,79 @@ function pintar(){
     <label class="sw"><input type="checkbox" ${it.aprobado?'checked':''} onchange="aprobar('${it.id}',this.checked)"> Aprobado</label>
     <button style="margin-top:8px;font-size:12px;padding:7px 10px" onclick="borrar('${it.id}')">Quitar</button></div></div>`}).join('')
     :'<div class="vac">No hay nada en la cola.<br>Toque ➕ Nueva para programar un Reel.</div>';
-  $('#f-audio').innerHTML='<option value="">Sin canción (solo mi voz)</option>'+tend.map(a=>`<option value="${a.audio_id}">${a.title} — ${a.display_artist||''}</option>`).join('');
-  $('#musica').innerHTML='<div class="card"><h3 class="oro" style="margin-bottom:8px">Canciones en tendencia (Instagram)</h3><div class="hint" style="margin-bottom:10px">Se actualiza sola cada día.</div><div class="aud">'+
-    (tend.length?tend.map(a=>`<div>${a.title}<br><small>${a.display_artist||''} · ${Math.round((a.duration_in_ms||0)/1000)} s</small>${a.download_url?`<br><audio controls preload="none" src="${a.download_url}" style="width:100%;margin-top:6px"></audio>`:''}</div>`).join(''):'<div>Aún no hay lista. Aparece cuando conectemos la app de Meta.</div>')+'</div></div>';
+  pintarOpciones();
+  if(!$('#m-lista'))pintarMusica();else listaMusica();
 }
+const todas=()=>{const v={};[...tend,...extra,...(busq&&busq.resultados||[])].forEach(a=>{if(a&&a.audio_id&&!v[a.audio_id])v[a.audio_id]=a});return Object.values(v)};
+const esc=t=>String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function pintarOpciones(){
+  const sel=$('#f-audio').value;const L=[...tend,...extra.filter(e=>!tend.some(t=>t.audio_id===e.audio_id))];
+  $('#f-audio').innerHTML='<option value="">Sin canción (solo mi voz)</option>'+L.map(a=>`<option value="${esc(a.audio_id)}">${esc(a.title)} — ${esc(a.display_artist)}</option>`).join('');
+  $('#f-audio').value=sel;
+}
+function pintarMusica(){
+  $('#musica').innerHTML=`<div class="card"><h3 class="oro" style="margin-bottom:8px">Música de Instagram</h3>
+  <div style="display:flex;gap:8px"><input id="m-q" placeholder="Buscar canción o artista" oninput="listaMusica()" onkeydown="if(event.key==='Enter')buscarIG()">
+  <button class="p" style="flex:none" onclick="buscarIG()">🔎 Buscar</button></div>
+  <div class="hint" id="m-est">Escriba para filtrar las tendencias. Con 🔎 Buscar busca en toda la música de Instagram (tarda como 1 minuto).</div>
+  <div class="hint">▶ toca una vista previa de 30 s de la canción. Toque <b>Usar</b> para ponerla en el video nuevo.</div>
+  <div class="aud" id="m-lista" style="margin-top:10px"></div></div>`;
+  listaMusica();
+}
+function fila(a){const sel=$('#f-audio').value===a.audio_id;const id=esc(a.audio_id);
+  return `<div class="song${sel?' sel':''}"><button class="pl" data-id="${id}" onclick="tocar('${id}',this)">${sonando===a.audio_id&&!player.paused?'⏸':'▶'}</button>
+  <div class="si"><b>${esc(a.title)}</b><small>${esc(a.display_artist)}${a.duration_in_ms?' · '+Math.round(a.duration_in_ms/1000)+' s':''}</small></div>
+  <button class="usar${sel?' on':''}" onclick="usar('${id}')">${sel?'✓ Elegida':'Usar'}</button></div>`}
+function listaMusica(){
+  const q=(($('#m-q')||{}).value||'').trim().toLowerCase();
+  const f=a=>!q||(a.title+' '+(a.display_artist||'')).toLowerCase().includes(q);
+  const T=tend.filter(f);const R=busq&&busq.resultados&&busq.q&&q&&busq.q.toLowerCase()===q?busq.resultados.filter(a=>!tend.some(t=>t.audio_id===a.audio_id)):[];
+  let h='';
+  if(R.length)h+='<div class="sec">Resultados en Instagram</div>'+R.map(fila).join('');
+  h+='<div class="sec">En tendencia hoy</div>'+(T.length?T.map(fila).join(''):`<div class="song"><div class="si"><small>${tend.length?'Ninguna en tendencia con ese nombre. Toque 🔎 Buscar.':'Aún no hay lista de tendencias.'}</small></div></div>`);
+  $('#m-lista').innerHTML=h;
+}
+function usar(id){const a=todas().find(x=>x.audio_id===id);if(!a)return;
+  if(!tend.some(t=>t.audio_id===id)&&!extra.some(t=>t.audio_id===id))extra.push(a);
+  pintarOpciones();$('#f-audio').value=id;listaMusica();toast('🎵 '+a.title+' quedó para el video nuevo');}
+// ---- vista previa (play / pausa) ----
+const player=new Audio();let sonando=null;const prevCache={};
+function itunes(q){return new Promise(res=>{const cb='it'+Math.random().toString(36).slice(2);const sc=document.createElement('script');let listo=false;
+  window[cb]=d=>{listo=true;res(d);delete window[cb];sc.remove()};sc.onerror=()=>{if(!listo){listo=true;res(null)}sc.remove()};
+  sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&media=music&entity=song&limit=1&country=CO&callback='+cb;
+  document.body.appendChild(sc);setTimeout(()=>{if(!listo){listo=true;res(null)}},8000)})}
+async function vista(a){if(a.download_url)return a.download_url;if(a.audio_id in prevCache)return prevCache[a.audio_id];
+  const limpio=t=>String(t||'').replace(/\(.*?\)|\[.*?\]/g,'').trim();
+  let d=await itunes(limpio(a.title)+' '+limpio(a.display_artist));
+  let u=d&&d.results&&d.results[0]&&d.results[0].previewUrl||'';
+  if(!u){d=await itunes(limpio(a.title));u=d&&d.results&&d.results[0]&&d.results[0].previewUrl||''}
+  prevCache[a.audio_id]=u;return u}
+function botones(){document.querySelectorAll('.pl[data-id]').forEach(b=>b.textContent=(b.dataset.id===sonando&&!player.paused)?'⏸':'▶')}
+async function tocar(id,btn){
+  if(sonando===id){if(player.paused)player.play();else player.pause();return botones()}
+  const a=todas().find(x=>x.audio_id===id);if(!a)return;
+  player.pause();sonando=id;botones();btn.textContent='…';
+  const u=await vista(a);if(sonando!==id)return;
+  if(!u){sonando=null;botones();btn.textContent='✕';toast('No encontré vista previa de esa canción');
+    window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(a.title+' '+(a.display_artist||'')),'_blank');return}
+  player.src=u;try{await player.play()}catch(e){toast('Toque ▶ otra vez para escuchar')}botones()}
+function tocarSel(btn){const id=$('#f-audio').value;if(!id)return toast('Primero escoja una canción');btn.dataset.id=id;tocar(id,btn)}
+function pararMusica(){player.pause();sonando=null;botones()}
+player.onended=()=>{sonando=null;botones()};player.onpause=botones;player.onplay=botones;
+// ---- búsqueda en Instagram (la hace el motor con la cuenta de Meta) ----
+async function buscarIG(){
+  const q=($('#m-q').value||'').trim();if(q.length<2)return toast('Escriba la canción o el artista');
+  const path=`/repos/${cfg().repo}/contents/busqueda.json`;let s;try{s=(await gh(path)).sha}catch(e){}
+  const pedido=new Date().toISOString();
+  await gh(path,{method:'PUT',body:JSON.stringify({message:'Buscar canción: '+q,content:b64e(JSON.stringify({q,pedido},null,2)),...(s?{sha:s}:{})})});
+  $('#m-est').textContent='🔎 Buscando "'+q+'" en Instagram...';
+  for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,5000));
+    try{const d=await gh(path+'?t='+Date.now());const b=JSON.parse(b64d(d.content));
+      if(b.pedido===pedido&&(b.resultados||b.error)){busq=b;
+        $('#m-est').textContent=b.error?'No se pudo buscar: '+b.error:`${b.resultados.length} canciones encontradas para "${q}"`;listaMusica();return}}catch(e){}}
+  $('#m-est').textContent='La búsqueda está tardando. Vuelva a tocar 🔎 Buscar en un momento.';
+}
+function avisoHist(){const ig=document.querySelector('.redes input[value=ig_historia]').checked,fb=document.querySelector('.redes input[value=fb_historia]').checked;$('#av-hist').hidden=!(ig&&fb)}
 async function aprobar(id,v){const it=cola.find(x=>x.id===id);it.aprobado=v;await guardarCola((v?'Aprobado ':'Pausado ')+id);toast(v?'✅ Aprobado: sale solo a la hora':'Pausado')}
 async function eliminar(id,red){
   if(!confirm(`¿Eliminar de ${REDES[red]||red} la publicación ${id}?\n\nEsto NO se puede deshacer. Se borra en la próxima revisión del motor (máx. 30 min).`))return;
@@ -190,7 +271,7 @@ async function guardarNueva(){
     if(f){if(f.size>95e6)return toast('El video pesa más de 95 MB; expórtelo a 30 fps');toast('Subiendo video...');url=await subirVideo(f,id)}
     if(!url)return toast('Falta el video');
     const redes=[...document.querySelectorAll('.redes input:checked')].map(x=>x.value);
-    const aid=$('#f-audio').value;const a=tend.find(x=>x.audio_id===aid);
+    const aid=$('#f-audio').value;const a=todas().find(x=>x.audio_id===aid);
     cola=cola.filter(x=>x.id!==id);
     cola.push({id,fecha:`${$('#f-fecha').value}T${$('#f-hora').value}:00-05:00`,aprobado:$('#f-aprob').checked,video_url:url,texto,redes,
       ...(aid?{audio:{id:aid,titulo:a?a.title:'',vol_musica:+$('#f-vm').value,vol_voz:+$('#f-vv').value}}:{}),estado:{}});
