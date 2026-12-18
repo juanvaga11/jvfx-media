@@ -78,7 +78,7 @@ textarea{min-height:150px;resize:vertical}
       <label>Cuenta</label>
       <select id="f-cuenta">
         <option value="julianval">@julianval.fx (Principal)</option>
-        <option value="smm_panel_gold">@smm_panel_gold</option>
+        <option value="smm_panel_gold">@goldgrowth.agencia (GOLD Growth)</option>
       </select>
       <label>Video o flyer (imagen)</label>
       <input type="file" id="f-video" accept="video/mp4,video/quicktime,image/*" onchange="tipoArchivo()">
@@ -141,7 +141,7 @@ const $=s=>document.querySelector(s);
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const cfg=()=>({tok:LS.get('tok'),repo:LS.get('repo')||'juanvaga11/jvfx-publicador',media:LS.get('media')||'juanvaga11/jvfx-media'});
 const REDES={ig_reel:'Reel IG',fb_reel:'Reel FB',ig_post:'Post IG',fb_post:'Post FB',ig_historia:'Historia IG',fb_historia:'Historia FB',tiktok:'TikTok'};
-const CUENTAS={julianval:'@julianval.fx',smm_panel_gold:'@smm_panel_gold'};
+const CUENTAS={julianval:'@julianval.fx',smm_panel_gold:'@goldgrowth.agencia'};
 const esImg=u=>/\.(jpe?g|png)(\?|$)/i.test(u||'');
 let cola=[],sha=null,tend=[],extra=[],busq=null;
 
