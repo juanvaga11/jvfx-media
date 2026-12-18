@@ -31,7 +31,10 @@ textarea{min-height:150px;resize:vertical}
 .chip input{width:auto}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .it{display:flex;gap:12px;align-items:flex-start}
-.it video{width:84px;height:150px;object-fit:cover;border-radius:8px;background:#000;flex:none}
+.it video,.it img{width:84px;height:150px;object-fit:cover;border-radius:8px;background:#000;flex:none}
+.it img.cuad{height:84px}
+.cta{display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;margin-left:6px;vertical-align:middle;border:1px solid var(--d);color:var(--d2)}
+.cta.smm{border-color:#7a7a7a;color:#cfcfcf}
 .it h3{font-size:15px;margin-bottom:4px}
 .meta{font-size:12px;color:var(--g);margin-bottom:8px}
 .tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:20px;margin:2px 4px 2px 0;border:1px solid #333}
@@ -72,10 +75,18 @@ textarea{min-height:150px;resize:vertical}
 
   <section id="nueva" hidden>
     <div class="card">
-      <label>Video</label>
-      <input type="file" id="f-video" accept="video/mp4,video/quicktime,image/*">
+      <label>Cuenta</label>
+      <select id="f-cuenta">
+        <option value="julianval">@julianval.fx (Principal)</option>
+        <option value="smm_panel_gold">@smm_panel_gold</option>
+      </select>
+      <label>Video o flyer (imagen)</label>
+      <input type="file" id="f-video" accept="video/mp4,video/quicktime,image/*" onchange="tipoArchivo()">
       <div class="hint">O pegue un link ya subido:</div>
-      <input id="f-url" placeholder="https://raw.githubusercontent.com/.../G01.mp4" style="margin-top:6px">
+      <input id="f-url" placeholder="https://raw.githubusercontent.com/.../G01.mp4" style="margin-top:6px" onchange="tipoArchivo()">
+      <label>Link de historia 9:16 (opcional)</label>
+      <input id="f-hist" placeholder="https://raw.githubusercontent.com/.../flyer_historia.jpg">
+      <div class="hint">Úselo si el flyer del feed es cuadrado (1:1) y la historia es vertical (9:16). Si lo deja vacío, la historia usa el mismo archivo.</div>
       <label>Nombre corto</label>
       <input id="f-id" placeholder="G05_regla_del_1">
       <label>Texto del post</label>
@@ -84,6 +95,8 @@ textarea{min-height:150px;resize:vertical}
       <div class="redes">
         <label class="chip"><input type="checkbox" value="ig_reel" checked> Reel Instagram</label>
         <label class="chip"><input type="checkbox" value="fb_reel" checked> Reel Facebook</label>
+        <label class="chip"><input type="checkbox" value="ig_post"> Post Instagram</label>
+        <label class="chip"><input type="checkbox" value="fb_post"> Post Facebook</label>
         <label class="chip"><input type="checkbox" value="ig_historia" checked onchange="avisoHist()"> Historia Instagram</label>
         <label class="chip"><input type="checkbox" value="fb_historia" checked onchange="avisoHist()"> Historia Facebook (página)</label>
         <label class="chip"><input type="checkbox" value="tiktok" checked> TikTok (llega al celular)</label>
@@ -127,7 +140,9 @@ textarea{min-height:150px;resize:vertical}
 const $=s=>document.querySelector(s);
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const cfg=()=>({tok:LS.get('tok'),repo:LS.get('repo')||'juanvaga11/jvfx-publicador',media:LS.get('media')||'juanvaga11/jvfx-media'});
-const REDES={ig_reel:'Reel IG',fb_reel:'Reel FB',ig_historia:'Historia IG',fb_historia:'Historia FB',tiktok:'TikTok'};
+const REDES={ig_reel:'Reel IG',fb_reel:'Reel FB',ig_post:'Post IG',fb_post:'Post FB',ig_historia:'Historia IG',fb_historia:'Historia FB',tiktok:'TikTok'};
+const CUENTAS={julianval:'@julianval.fx',smm_panel_gold:'@smm_panel_gold'};
+const esImg=u=>/\.(jpe?g|png)(\?|$)/i.test(u||'');
 let cola=[],sha=null,tend=[],extra=[],busq=null;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3500)}
@@ -167,8 +182,11 @@ function pintar(){
       const del=s&&s.ok&&r!=='tiktok'?` <a href="#" onclick="eliminar('${it.id}','${r}');return false" style="color:#E74C3C;text-decoration:none" title="Eliminar">🗑️</a>`:'';
       const err=s&&!s.ok&&s.error?`<div class="hint" style="color:#E74C3C">${s.error.replace(/</g,'')}</div>`:'';
       return `<span class="tag ${c}">${ic} ${REDES[r]||r}${lk}${del}</span>${err}`}).join('');
-    return `<div class="card it"><video src="${it.video_url}" muted playsinline preload="metadata" onclick="this.paused?this.play():this.pause()"></video>
-    <div style="flex:1"><h3>${it.id}</h3><div class="meta">${fechaTxt(it.fecha)}${it.audio&&it.audio.titulo?' · 🎵 '+it.audio.titulo:''}</div>${tags}
+    const cu=it.cuenta||'julianval';
+    const vista=esImg(it.video_url)?`<img src="${esc(it.video_url)}" alt="flyer" loading="lazy" onload="if(this.naturalWidth>=this.naturalHeight*0.75)this.classList.add('cuad')">`
+      :`<video src="${esc(it.video_url)}" muted playsinline preload="metadata" onclick="this.paused?this.play():this.pause()"></video>`;
+    return `<div class="card it">${vista}
+    <div style="flex:1"><h3>${it.id}<span class="cta ${cu==='julianval'?'':'smm'}">${esc(CUENTAS[cu]||cu)}</span></h3><div class="meta">${fechaTxt(it.fecha)}${it.audio&&it.audio.titulo?' · 🎵 '+it.audio.titulo:''}</div>${tags}
     <label class="sw"><input type="checkbox" ${it.aprobado?'checked':''} onchange="aprobar('${it.id}',this.checked)"> Aprobado</label>
     <button style="margin-top:8px;font-size:12px;padding:7px 10px" onclick="borrar('${it.id}')">Quitar</button></div></div>`}).join('')
     :'<div class="vac">No hay nada en la cola.<br>Toque ➕ Nueva para programar un Reel.</div>';
@@ -244,6 +262,11 @@ async function buscarIG(){
         $('#m-est').textContent=b.error?'No se pudo buscar: '+b.error:`${b.resultados.length} canciones encontradas para "${q}"`;listaMusica();return}}catch(e){}}
   $('#m-est').textContent='La búsqueda está tardando. Vuelva a tocar 🔎 Buscar en un momento.';
 }
+function tipoArchivo(){const f=$('#f-video').files[0];const img=f?f.type.startsWith('image/'):esImg($('#f-url').value.trim());
+  if(!f&&!$('#f-url').value.trim())return;
+  const marcar={ig_reel:!img,fb_reel:!img,tiktok:!img&&$('#f-cuenta').value==='julianval',ig_post:img,fb_post:img};
+  Object.entries(marcar).forEach(([r,v])=>{const c=document.querySelector(`.redes input[value=${r}]`);if(c)c.checked=v});
+  toast(img?'🖼️ Flyer: quedó marcado Post e Historia':'🎬 Video: quedó marcado Reel, Historia y TikTok')}
 function avisoHist(){const ig=document.querySelector('.redes input[value=ig_historia]').checked,fb=document.querySelector('.redes input[value=fb_historia]').checked;$('#av-hist').hidden=true}
 async function aprobar(id,v){const it=cola.find(x=>x.id===id);it.aprobado=v;await guardarCola((v?'Aprobado ':'Pausado ')+id);toast(v?'✅ Aprobado: sale solo a la hora':'Pausado')}
 async function eliminar(id,red){
@@ -256,11 +279,19 @@ async function eliminar(id,red){
 }
 async function borrar(id){if(!confirm('¿Quitar '+id+' de la cola?'))return;cola=cola.filter(x=>x.id!==id);await guardarCola('Quitar '+id);toast('Quitado')}
 
+// Instagram solo acepta flyers en JPG: si la imagen viene en PNG/WebP/HEIC se convierte aquí mismo
+function aJpg(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);
+  img.onload=()=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');
+    x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);URL.revokeObjectURL(u);
+    c.toBlob(b=>b?res(b):rej(new Error('No se pudo convertir la imagen a JPG')),'image/jpeg',0.92)};
+  img.onerror=()=>rej(new Error('No se pudo leer la imagen'));img.src=u})}
 async function subirVideo(file,nombre){
-  const ext=file.name.split('.').pop().toLowerCase();const path=`reels/${nombre}.${ext}`;
+  const imagen=file.type.startsWith('image/');let ext=file.name.split('.').pop().toLowerCase();
+  if(imagen&&!['jpg','jpeg'].includes(ext)){file=await aJpg(file);ext='jpg'}
+  const path=`${imagen?'flyers':'reels'}/${nombre}.${ext}`;
   const buf=await file.arrayBuffer();let bin='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
   let s;try{s=(await gh(`/repos/${cfg().media}/contents/${path}`)).sha}catch(e){}
-  await gh(`/repos/${cfg().media}/contents/${path}`,{method:'PUT',body:JSON.stringify({message:'Video '+nombre,content:btoa(bin),...(s?{sha:s}:{})})});
+  await gh(`/repos/${cfg().media}/contents/${path}`,{method:'PUT',body:JSON.stringify({message:(imagen?'Flyer ':'Video ')+nombre,content:btoa(bin),...(s?{sha:s}:{})})});
   return `https://raw.githubusercontent.com/${cfg().media}/main/${path}`;
 }
 async function guardarNueva(){
@@ -268,12 +299,20 @@ async function guardarNueva(){
   if(!id||!texto||!$('#f-fecha').value)return toast('Falta nombre, texto o fecha');
   let url=$('#f-url').value.trim();const f=$('#f-video').files[0];
   try{
-    if(f){if(f.size>95e6)return toast('El video pesa más de 95 MB; expórtelo a 30 fps');toast('Subiendo video...');url=await subirVideo(f,id)}
-    if(!url)return toast('Falta el video');
     const redes=[...document.querySelectorAll('.redes input:checked')].map(x=>x.value);
+    if(!redes.length)return toast('Escoja al menos una red');
+    const img=f?f.type.startsWith('image/'):esImg(url);
+    if(!f&&!url)return toast('Falta el video o el flyer');
+    if(img&&redes.some(r=>['ig_reel','fb_reel','tiktok'].includes(r)))return toast('Con una imagen quite Reel y TikTok; use Post o Historia');
+    if(!img&&redes.some(r=>['ig_post','fb_post'].includes(r)))return toast('Post Instagram/Facebook es para flyers (imagen JPG)');
+    const cuenta=$('#f-cuenta').value;
+    if(cuenta!=='julianval'&&redes.includes('tiktok'))return toast('TikTok solo está conectado a @julianval.fx');
+    const hist=$('#f-hist').value.trim();
+    if(f){if(f.size>95e6)return toast('El archivo pesa más de 95 MB; expórtelo a 30 fps');toast(img?'Subiendo flyer...':'Subiendo video...');url=await subirVideo(f,id)}
     const aid=$('#f-audio').value;const a=todas().find(x=>x.audio_id===aid);
     cola=cola.filter(x=>x.id!==id);
-    cola.push({id,fecha:`${$('#f-fecha').value}T${$('#f-hora').value}:00-05:00`,aprobado:$('#f-aprob').checked,video_url:url,texto,redes,
+    cola.push({id,fecha:`${$('#f-fecha').value}T${$('#f-hora').value}:00-05:00`,aprobado:$('#f-aprob').checked,video_url:url,
+      ...(hist?{historia_url:hist}:{}),texto,redes,cuenta,
       ...(aid?{audio:{id:aid,titulo:a?a.title:'',vol_musica:+$('#f-vm').value,vol_voz:+$('#f-vv').value}}:{}),estado:{}});
     await guardarCola('Nueva '+id);toast('✅ Agregado a la cola');ver('cola');
   }catch(e){toast(e.message)}
